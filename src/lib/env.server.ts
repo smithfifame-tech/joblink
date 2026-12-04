@@ -21,6 +21,8 @@ export const serverEnv = {
   smtpPort: Number(process.env.SMTP_PORT ?? 465) || 465,
   smtpUser: process.env.SMTP_USER ?? "",
   smtpPass: process.env.SMTP_PASS ?? "",
+  /** « supabase » : envoi via la fonction Edge send-email (mot de passe SMTP gardé dans Supabase). */
+  emailRelay: process.env.EMAIL_RELAY === "supabase" ? ("supabase" as const) : null,
   /** Expéditeur affiché. Vide : « JOBLINK <SMTP_USER> ». */
   emailFrom: process.env.EMAIL_FROM ?? "",
   contactInbox: process.env.CONTACT_INBOX ?? "",

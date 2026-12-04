@@ -69,3 +69,26 @@ describe("envoi des e-mails de paiement", () => {
     expect(sendMail.mock.calls[0][0].from).toBe("JOBLINK <joblink@example.com>");
   });
 });
+
+describe("relais e-mail Supabase", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+  });
+
+  it("envoie via la fonction send-email avec la clé serveur quand EMAIL_RELAY=supabase", async () => {
+    vi.stubEnv("EMAIL_RELAY", "supabase");
+    vi.stubEnv("INTERNAL_RPC_KEY", "k".repeat(40));
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://exemple.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { sendEmail, isEmailConfigured } = await import("@/lib/email/send");
+    expect(isEmailConfigured()).toBe(true);
+    expect(await sendEmail({ to: "a@b.co", subject: "S", text: "T" })).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://exemple.supabase.co/functions/v1/send-email");
+    expect(JSON.parse(init.body).key).toBe("k".repeat(40));
+    vi.unstubAllGlobals();
+  });
+});
