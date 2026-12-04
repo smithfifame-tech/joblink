@@ -39,9 +39,12 @@ L'expéditeur intégré de Supabase n'écrit qu'aux membres de l'équipe du proj
    hôte `smtp.gmail.com`, port `465`, utilisateur = adresse Gmail, mot de passe = mot de passe d'application,
    expéditeur = la même adresse Gmail, nom de l'expéditeur `JOBLINK`.
 3. Supabase → *Authentication → Sign In / Providers → Email* : activez **Confirm email**.
-4. Vercel (Production) — reçus de paiement envoyés par l'application, mêmes identifiants :
-   `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=<adresse Gmail>`, `SMTP_PASS=<mot de passe d'application>` (type *Sensitive*),
-   `CONTACT_INBOX=<adresse qui reçoit le formulaire de contact>`. Redéployez.
+4. Reçus de paiement et formulaire de contact (envoyés par l'application) — **en place** : relais Supabase.
+   Supabase → *Edge Functions → Secrets* : `SMTP_PASS` = le même mot de passe d'application ; fonction `send-email`
+   (`supabase/functions/send-email`). Vercel : `EMAIL_RELAY=supabase`, `CONTACT_INBOX=<adresse>`.
+   Le mot de passe n'est jamais stocké dans Vercel. (Alternative : `SMTP_HOST/PORT/USER/PASS` directement dans Vercel.)
+   ⚠️ Un mot de passe d'application Gmail fait 16 lettres ; le mot de passe normal du compte est refusé
+   (« 534 Application-specific password required »).
 
 **Option avec nom de domaine — Resend** : vérifiez le domaine (SPF/DKIM), SMTP Supabase `smtp.resend.com` / `465` / utilisateur `resend` / clé API ; côté Vercel `RESEND_API_KEY` et `EMAIL_FROM="JOBLINK <no-reply@votre-domaine.bj>"`.
 
