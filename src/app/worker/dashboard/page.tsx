@@ -44,7 +44,7 @@ export default async function WorkerDashboard() {
         <StatCard label="Candidatures" value={s.applications ?? 0} hint={`${s.pending_applications ?? 0} en attente`} icon={FileText} href="/worker/applications" />
         <StatCard label="Missions en cours" value={s.active_contracts ?? 0} icon={ClipboardList} href="/worker/contracts" />
         <StatCard label="Terminées" value={s.completed ?? 0} icon={CheckCircle2} href="/worker/contracts?status=completed" />
-        <StatCard label="Revenus nets" value={formatXOF(s.earned ?? 0)} hint={`${formatXOF(s.pending_payout ?? 0)} à verser`} icon={Wallet} href="/worker/earnings" />
+        <StatCard label="Revenus nets" value={formatXOF(s.earned ?? 0)} hint={`${formatXOF(s.pending_payout ?? 0)} à retirer`} icon={Wallet} href="/worker/earnings" />
         <StatCard label="Note" value={s.rating_count ? `${Number(s.rating_avg).toFixed(1)} / 5` : "—"} hint={`${s.rating_count ?? 0} avis`} icon={Star} href="/worker/reviews" />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">

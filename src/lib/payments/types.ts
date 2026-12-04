@@ -28,6 +28,8 @@ export interface PayoutRequest {
   paymentId: string;
   amount: number;
   recipient: { firstName: string; lastName: string; email: string; phone: string };
+  /** Opérateur Mobile Money choisi par le bénéficiaire (sinon déduit du numéro). */
+  network?: "mtn_bj" | "moov_bj" | "celtiis_bj";
 }
 
 export interface PaymentAdapter {

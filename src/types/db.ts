@@ -275,6 +275,20 @@ export interface Payment {
   payout_status: "not_started" | "pending" | "completed" | "failed";
   payout_reference: string | null;
   payout_at: string | null;
+  payout_phone?: string | null;
+  payout_network?: "mtn_bj" | "moov_bj" | "celtiis_bj" | null;
+  payout_requested_at?: string | null;
+  created_at: string;
+}
+
+export interface PayoutMethod {
+  id: string;
+  user_id: string;
+  phone: string;
+  network: "mtn_bj" | "moov_bj" | "celtiis_bj";
+  label: string | null;
+  is_default: boolean;
+  last_used_at: string | null;
   created_at: string;
 }
 

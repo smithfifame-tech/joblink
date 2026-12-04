@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import { verifyTimestampedSignature } from "../signature";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { WebhookSignatureError, type PaymentAdapter, type WebhookOutcome } from "../types";
+import { detectNetwork, type MobileNetwork } from "../mobile-money";
 
 /**
  * Adaptateur SasPay — https://docs.saspay.me (spécification OpenAPI : /api-reference/openapi.json).
@@ -138,17 +139,9 @@ export function normalizeBeninPhone(phone: string): string {
   return m[1]!.length === 8 ? `+22901${m[1]}` : phone;
 }
 
-// Préfixes mobiles (2 chiffres après « 01 ») — sources concordantes uniquement. Un préfixe absent
-// de ces listes (ex. 55, 58) n'est PAS deviné : le versement doit alors être fait manuellement.
-const BJ_NETWORKS: Record<string, "mtn_bj" | "moov_bj" | "celtiis_bj"> = {};
-for (const p of ["42", "46", "50", "51", "52", "53", "54", "56", "57", "59", "61", "62", "66", "67", "69", "90", "91", "96", "97"]) BJ_NETWORKS[p] = "mtn_bj";
-for (const p of ["45", "60", "63", "64", "65", "68", "94", "95", "98", "99"]) BJ_NETWORKS[p] = "moov_bj";
-for (const p of ["43", "44", "47"]) BJ_NETWORKS[p] = "celtiis_bj";
-
 /** Code réseau SasPay d'un numéro béninois, ou null si l'opérateur ne peut pas être déterminé avec certitude. */
-export function beninNetworkFor(phone: string): "mtn_bj" | "moov_bj" | "celtiis_bj" | null {
-  const m = /^\+22901(\d{2})\d{6}$/.exec(normalizeBeninPhone(phone));
-  return m ? (BJ_NETWORKS[m[1]!] ?? null) : null;
+export function beninNetworkFor(phone: string): MobileNetwork | null {
+  return detectNetwork(normalizeBeninPhone(phone));
 }
 
 interface SaspayTransaction {
@@ -299,7 +292,8 @@ export const saspayAdapter: PaymentAdapter = {
       );
     }
     const country = countryFromPhone(req.recipient.phone);
-    const method = country === "BJ" ? beninNetworkFor(req.recipient.phone) : null;
+    // Opérateur choisi par le travailleur lors du retrait, sinon déduit du préfixe.
+    const method = country === "BJ" ? (req.network ?? beninNetworkFor(req.recipient.phone)) : null;
     if (!method) {
       throw new Error("Opérateur Mobile Money du travailleur non déterminé : versez manuellement puis enregistrez la référence.");
     }

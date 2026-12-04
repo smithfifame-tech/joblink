@@ -32,7 +32,7 @@ export function CodeForm({ email, next }: { email: string; next?: string }) {
   return (
     <form onSubmit={submit} className="mt-6 rounded-2xl border bg-accent/40 p-4 text-left">
       <label htmlFor="otp" className="text-sm font-semibold">Vous avez reçu un code ?</label>
-      <p className="mt-0.5 text-xs text-muted-foreground">Saisissez le code à 6 chiffres indiqué dans l&apos;e-mail JOBLINK.</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">Saisissez le code indiqué dans l&apos;e-mail JOBLINK.</p>
       <div className="mt-3 flex gap-2">
         <Input
           id="otp"

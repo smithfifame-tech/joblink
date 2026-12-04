@@ -169,6 +169,8 @@ export type OwnerPayment = {
   payout_status: string; payout_reference: string | null; payout_at: string | null; provider: string; provider_reference: string | null;
   receipt_number: string | null; failure_reason: string | null; created_at: string; paid_at: string | null; job_id: string; job_title: string;
   payer_name: string; payee_name: string; payee_phone: string | null; payee_id: string; payer_id: string;
+  /** Numéro et opérateur choisis par le travailleur lors de sa demande de retrait. */
+  payout_phone?: string | null; payout_network?: "mtn_bj" | "moov_bj" | "celtiis_bj" | null; payout_requested_at?: string | null;
 };
 export type OwnerPayments = {
   total: number;

@@ -145,14 +145,17 @@ export async function autoPayoutAction(paymentId: string): Promise<{ ok: boolean
     const { data: payee } = await serverRpc<{ first_name: string; last_name: string; email: string; phone: string | null }>("srv_payee_contact", {
       p_payment_id: paymentId,
     });
-    if (!payee?.phone) return { ok: false, error: "Le travailleur n'a pas de numéro Mobile Money." };
+    // Numéro choisi par le travailleur lors de sa demande de retrait, sinon celui de son profil
+    const phone = p.payee_phone ?? payee?.phone ?? null; // payee_phone = numéro du retrait demandé s'il existe
+    if (!payee || !phone) return { ok: false, error: "Le travailleur n'a pas de numéro Mobile Money." };
     const adapter = getAdapter(p.provider);
     if (!adapter.createPayout) return { ok: false, error: "Ce prestataire ne gère pas les versements automatiques." };
     // 3. Versement
     const result = await adapter.createPayout({
       paymentId,
       amount: p.net_amount,
-      recipient: { firstName: payee.first_name, lastName: payee.last_name, email: payee.email, phone: payee.phone },
+      network: p.payout_network ?? undefined,
+      recipient: { firstName: payee.first_name, lastName: payee.last_name, email: payee.email, phone },
     });
     if (!result.success) return { ok: false, error: "SasPay a refusé le versement. Réessayez plus tard ou versez manuellement." };
     // 4. Enregistrement (notifie le travailleur)

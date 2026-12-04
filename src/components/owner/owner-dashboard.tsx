@@ -1,3 +1,4 @@
+import { formatBeninPhone, NETWORK_LABEL } from "@/lib/payments/mobile-money";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -1039,6 +1040,11 @@ function PaymentsTab({ payments, filter, page, commissionRate, autoPayout = fals
                       <Link href={`/jobs/${p.job_id}`} target="_blank" className="truncate font-semibold hover:text-primary-strong">{p.job_title}</Link>
                       <PaymentStatusBadge status={p.status as PaymentStatus} />
                       {p.status === "succeeded" && payout && <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", payout.cls)}>{payout.label}</span>}
+                      {due && p.payout_requested_at && (
+                        <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">
+                          Retrait demandé {formatDateTime(p.payout_requested_at)}{p.payout_network ? ` · ${NETWORK_LABEL[p.payout_network]}` : ""}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       <Link href={`/admin/joblink?tab=users&user=${p.payer_id}`} className="font-medium text-foreground hover:underline">{p.payer_name}</Link>
@@ -1057,7 +1063,7 @@ function PaymentsTab({ payments, filter, page, commissionRate, autoPayout = fals
                     <div><dt className="text-muted-foreground">Commission</dt><dd className="font-bold tabular-nums text-primary-strong">{formatXOF(p.commission_amount)}</dd></div>
                     <div><dt className="text-muted-foreground">Net travailleur</dt><dd className="font-bold tabular-nums">{formatXOF(p.net_amount)}</dd></div>
                   </dl>
-                  <div className="lg:justify-self-end">{due && <PayoutForm paymentId={p.id} amount={formatXOF(p.net_amount)} phone={p.payee_phone} auto={autoPayout && p.provider === "saspay"} />}</div>
+                  <div className="lg:justify-self-end">{due && <PayoutForm paymentId={p.id} amount={formatXOF(p.net_amount)} phone={p.payee_phone ? `${formatBeninPhone(p.payee_phone)}${p.payout_network ? ` (${NETWORK_LABEL[p.payout_network]})` : ""}` : null} auto={autoPayout && p.provider === "saspay"} />}</div>
                 </li>
               );
             })}
