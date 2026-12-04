@@ -64,7 +64,7 @@ export function RegisterForm() {
       router.refresh();
       return;
     }
-    router.push(`/check-email?email=${encodeURIComponent(res.data.email)}`);
+    router.push(`/check-email?email=${encodeURIComponent(res.data.email)}${values.next ? `&next=${encodeURIComponent(values.next)}` : ""}`);
   }
 
   return (

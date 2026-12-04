@@ -1,5 +1,8 @@
 import "server-only";
+import { after } from "next/server";
 import { serverRpc } from "@/lib/supabase/server-rpc";
+import { isEmailConfigured, sendEmail } from "@/lib/email/send";
+import { paymentReceiptEmail, paymentReceivedEmail, type PaymentNotice } from "@/lib/email/templates";
 import { getAdapter } from "@/lib/payments/registry";
 import { WebhookSignatureError } from "@/lib/payments/types";
 
@@ -75,6 +78,7 @@ export async function processPaymentWebhook(providerId: string, rawBody: string,
       await finish("error", error.message);
       return { status: 500, body: { error: "confirm_failed" } };
     }
+    schedulePaymentEmails(payment.id);
   } else {
     await serverRpc("srv_fail_payment", { p_payment_id: payment.id, p_reason: outcome.reason });
   }
@@ -95,9 +99,54 @@ export async function reconcilePayment(paymentId: string, provider: string): Pro
   if (!p || p.status !== "processing" || !p.provider_reference) return;
   try {
     const status = await getAdapter(p.provider).fetchStatus(p.provider_reference);
-    if (status === "approved") await serverRpc("srv_confirm_payment", { p_payment_id: p.id, p_reference: p.provider_reference, p_fee: null });
-    if (status === "declined") await serverRpc("srv_fail_payment", { p_payment_id: p.id, p_reason: "Refusé par le prestataire" });
+    if (status === "approved") {
+      const { error } = await serverRpc("srv_confirm_payment", { p_payment_id: p.id, p_reference: p.provider_reference, p_fee: null });
+      if (!error) schedulePaymentEmails(p.id);
+    }
+    if (status === "declined") await serverRpc("srv_fail_payment", { p_payment_id: p.id, p_reason: "Session de paiement expirée ou annulée" });
   } catch {
     // Le webhook signé reste la source de vérité ; on réessaiera plus tard.
+  }
+}
+
+/**
+ * Rattrapage planifié (tâche quotidienne) : revérifie auprès du prestataire les paiements restés
+ * « en cours » (webhook perdu, client parti sans revenir sur le site). Confirme ou libère le paiement.
+ */
+export async function reconcileStalePayments(): Promise<{ checked: number }> {
+  const { data } = await serverRpc<{ id: string; provider: string }[]>("srv_stale_payments", { p_older_minutes: 15, p_limit: 25 });
+  const list = Array.isArray(data) ? data : [];
+  for (const p of list) await reconcilePayment(p.id, p.provider);
+  return { checked: list.length };
+}
+
+/**
+ * E-mails de confirmation (reçu au client, avis de paiement au travailleur), envoyés une seule fois
+ * par paiement : srv_claim_payment_email réserve l'envoi de façon atomique. Envoyés après la réponse
+ * HTTP (next/server `after`) pour ne jamais retarder le webhook du prestataire.
+ */
+export async function sendPaymentEmails(paymentId: string): Promise<void> {
+  if (!isEmailConfigured()) return;
+  const { data: n } = await serverRpc<PaymentNotice>("srv_claim_payment_email", { p_payment_id: paymentId });
+  if (!n) return; // déjà envoyé, ou paiement non réussi
+  const jobs: Promise<boolean>[] = [];
+  if (n.payer.email) {
+    const m = paymentReceiptEmail(n);
+    jobs.push(sendEmail({ to: n.payer.email, ...m }));
+  }
+  if (n.payee.email) {
+    const m = paymentReceivedEmail(n);
+    jobs.push(sendEmail({ to: n.payee.email, ...m }));
+  }
+  await Promise.allSettled(jobs);
+}
+
+function schedulePaymentEmails(paymentId: string) {
+  if (!isEmailConfigured()) return;
+  const run = () => sendPaymentEmails(paymentId).catch(() => undefined);
+  try {
+    after(run);
+  } catch {
+    void run(); // hors requête (tâche planifiée, tests)
   }
 }

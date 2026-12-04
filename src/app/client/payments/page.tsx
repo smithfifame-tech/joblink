@@ -3,6 +3,7 @@ import { Receipt, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PayButton } from "@/components/jobs/pay-button";
+import { PaymentStatusPoller } from "@/components/jobs/payment-status-poller";
 import { PaymentStatusBadge } from "@/components/jobs/status-badge";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { requireRole } from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getCommissionRates } from "@/services/catalog";
 import { reconcilePayment } from "@/services/payments";
+import { isEmailConfigured } from "@/lib/email/send";
 import { computeBreakdown } from "@/lib/payments/commission";
 import { getActiveAdapter, isPaymentConfigured } from "@/lib/payments/registry";
 import { formatDateTime, formatXOF } from "@/lib/utils/format";
@@ -47,7 +49,13 @@ export default async function ClientPaymentsPage({ searchParams }: { searchParam
       <PageHeader title="Paiements" description={`Total payé : ${formatXOF(total)}`} />
       {returnedPayment && (
         <Alert className="mb-4" variant={returnedPayment.status === "succeeded" ? "success" : returnedPayment.status === "failed" ? "error" : "info"}>
-          {returnedPayment.status === "succeeded" ? "Paiement confirmé. Merci !" : returnedPayment.status === "failed" ? "Le paiement a échoué. Vous pouvez réessayer." : "Paiement en cours de confirmation par le prestataire. Cette page se mettra à jour."}
+          {returnedPayment.status === "succeeded" ? (
+            `Paiement confirmé. Merci !${isEmailConfigured() ? " Votre reçu vous a aussi été envoyé par e-mail." : ""}`
+          ) : returnedPayment.status === "failed" ? (
+            "Le paiement n'a pas abouti (session expirée ou annulée). Vous pouvez réessayer ci-dessous."
+          ) : (
+            <PaymentStatusPoller />
+          )}
         </Alert>
       )}
       {due.length > 0 && (

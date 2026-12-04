@@ -24,7 +24,9 @@ Exemple     : 10 000 FCFA → 500 de commission → 9 500 FCFA nets avant frais 
 | Paiements échoués | `fail_payment` → statut `failed`, notification, nouvelle tentative possible |
 | Remboursements | `admin_refund_payment` (après remboursement effectif chez le prestataire), écritures inversées |
 | Litiges | `open_dispute` bloque la mission ; versement impossible tant que le litige n'est pas résolu |
-| Reçus | numéro `JL-AAAAMMJJ-XXXXXXXX`, page imprimable `/client/payments/[id]` |
+| Reçus | numéro `JL-AAAAMMJJ-XXXXXXXX`, page imprimable `/client/payments/[id]` ; e-mail aux couleurs de JOBLINK au client (reçu) et au travailleur (montant net), **une seule fois** par paiement (`srv_claim_payment_email`) |
+| Retour du client | `/client/payments?payment=…` revérifie la session auprès du prestataire et se rafraîchit toutes les 5 s pendant 3 min tant que l'opérateur n'a pas confirmé |
+| Webhook perdu | la tâche planifiée quotidienne (`/api/cron/purge`) revérifie les paiements « en cours » depuis plus de 15 min (`srv_stale_payments`) : confirmés, ou libérés si la session a expiré |
 | Journal | `transactions` (append-only), `contract_events`, `audit_logs` |
 
 ## Payment Adapter

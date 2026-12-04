@@ -1,6 +1,31 @@
-<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;color:#111827">
-  <h2 style="color:#14532D">Bienvenue sur JOBLINK</h2>
-  <p>Confirmez votre adresse e-mail pour activer votre compte :</p>
-  <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/account" style="display:inline-block;background:#16A34A;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Confirmer mon e-mail</a></p>
-  <p style="color:#6B7280;font-size:13px">Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message.</p>
-</div>
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bienvenue sur JOBLINK 👋</title></head>
+<body style="margin:0;padding:0;background:#F3F4F6;font-family:Arial,Helvetica,sans-serif;color:#111827">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0">Activez votre compte JOBLINK en un clic.</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F4F6;padding:24px 12px">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB">
+<tr><td style="background:#14532D;padding:22px 32px" align="left">
+<a href="{{ .SiteURL }}" style="text-decoration:none;color:#ffffff"><img src="{{ .SiteURL }}/logos/joblink-192.png" width="44" height="44" alt="JOBLINK" style="vertical-align:middle;border-radius:10px;background:#ffffff;border:0"><span style="vertical-align:middle;font-size:22px;font-weight:800;letter-spacing:1px;margin-left:10px;color:#ffffff">JOBLINK</span></a>
+</td></tr>
+<tr><td style="padding:28px 32px 4px">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#14532D">Bienvenue sur JOBLINK 👋</h1>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.6">Merci pour votre inscription ! Confirmez votre adresse e-mail <strong>{{ .Email }}</strong> pour activer votre compte et commencer à publier ou trouver des missions.</p>
+</td></tr>
+<tr><td style="padding:0 32px 8px" align="center">
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/account" style="display:inline-block;background:#16A34A;color:#ffffff;font-weight:700;font-size:15px;padding:14px 28px;border-radius:10px;text-decoration:none">Confirmer mon adresse e-mail</a>
+</td></tr>
+<tr><td style="padding:16px 32px 0" align="center">
+<p style="margin:0 0 8px;font-size:13px;color:#6B7280">Ou saisissez ce code sur la page JOBLINK ouverte :</p>
+<p style="margin:0;display:inline-block;background:#F0FDF4;border:1px dashed #16A34A;border-radius:10px;padding:10px 22px;font-size:28px;font-weight:800;letter-spacing:8px;color:#14532D">{{ .Token }}</p>
+</td></tr>
+<tr><td style="padding:16px 32px 8px;font-size:13px;line-height:1.6;color:#6B7280">
+Ce lien et ce code sont valables 24 heures. Si vous n'êtes pas à l'origine de cette inscription, ignorez simplement ce message.<br>
+Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :<br>
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/account" style="color:#16A34A;word-break:break-all">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/account</a>
+</td></tr>
+<tr><td style="padding:20px 32px 28px;border-top:1px solid #E5E7EB;font-size:12px;line-height:1.6;color:#6B7280">
+JOBLINK — petits travaux et services près de chez vous, au Bénin.<br>
+Cet e-mail vous est envoyé par JOBLINK suite à une action sur votre compte.
+</td></tr>
+</table></td></tr></table></body></html>

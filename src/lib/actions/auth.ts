@@ -179,6 +179,27 @@ export async function resendConfirmationAction(email: string): Promise<ActionRes
   return { ok: true, data: undefined, message: "E-mail de confirmation renvoyé." };
 }
 
+/**
+ * Confirmation de l'inscription par le code à 6 chiffres reçu dans l'e-mail JOBLINK
+ * (alternative au lien, utile quand l'e-mail est ouvert sur un autre appareil).
+ */
+export async function verifyEmailCodeAction(input: { email: string; code: string; next?: string }): Promise<ActionResult<{ redirectTo: string }>> {
+  const email = String(input?.email ?? "").trim().toLowerCase();
+  const code = String(input?.code ?? "").replace(/\s/g, "");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Adresse e-mail invalide." };
+  if (!/^\d{6,10}$/.test(code)) return { ok: false, error: "Saisissez le code à chiffres reçu par e-mail." };
+  const ip = await getClientIp();
+  if (!(await rateLimit("otp:ip", ip, 20, 900)) || !(await rateLimit("otp:email", email, 6, 900))) {
+    return { ok: false, error: "Trop d'essais. Patientez quelques minutes ou utilisez le lien reçu." };
+  }
+  const supabase = await getSupabaseServerClient();
+  let { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+  if (error) ({ error } = await supabase.auth.verifyOtp({ email, token: code, type: "signup" }));
+  if (error) return { ok: false, error: "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu ou renvoyez-en un." };
+  const dest = safeNext(input?.next) ?? "/account";
+  return { ok: true, data: { redirectTo: dest.includes("?") ? `${dest}&welcome=1` : `${dest}?welcome=1` } };
+}
+
 const ONBOARDING_ERRORS: Record<string, string> = {
   INVALID_PHONE: "Numéro de téléphone invalide.",
   INVALID_PLACE: "Ville et quartier sont obligatoires.",

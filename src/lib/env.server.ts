@@ -16,7 +16,13 @@ export const serverEnv = {
   fedapayEnvironment: (process.env.FEDAPAY_ENVIRONMENT ?? "sandbox") as "sandbox" | "live",
   sandboxWebhookSecret: process.env.SANDBOX_WEBHOOK_SECRET ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
-  emailFrom: process.env.EMAIL_FROM ?? "JOBLINK <no-reply@joblink.bj>",
+  /** SMTP (ex. Gmail : smtp.gmail.com, 465, adresse Gmail, mot de passe d'application). */
+  smtpHost: process.env.SMTP_HOST ?? "",
+  smtpPort: Number(process.env.SMTP_PORT ?? 465) || 465,
+  smtpUser: process.env.SMTP_USER ?? "",
+  smtpPass: process.env.SMTP_PASS ?? "",
+  /** Expéditeur affiché. Vide : « JOBLINK <SMTP_USER> ». */
+  emailFrom: process.env.EMAIL_FROM ?? "",
   contactInbox: process.env.CONTACT_INBOX ?? "",
   cronSecret: process.env.CRON_SECRET ?? "",
   ownerPanelServerKey: process.env.OWNER_PANEL_SERVER_KEY ?? "",

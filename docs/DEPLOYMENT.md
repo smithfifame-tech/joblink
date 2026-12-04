@@ -22,13 +22,37 @@ Cible : **GitHub → Vercel** (application) + **Supabase Cloud** (données). Ré
 - *Email confirmations* : activé · *Secure password change* : activé
 - *Password requirements* : minuscule, majuscule, chiffre, symbole ; longueur minimale 10
 - *Rate limits* : laissez les valeurs par défaut ou plus strictes
-- *Email Templates* : remplacez « Confirm signup » et « Reset password » par le contenu de `supabase/templates/*.html` (liens `token_hash` compatibles SSR).
+- *Email Templates* : collez le contenu de `supabase/templates/*.html` (logo JOBLINK, bouton + code à 6 chiffres, liens `token_hash` compatibles SSR) :
+  | Modèle Supabase | Fichier | Objet conseillé |
+  |---|---|---|
+  | Confirm signup | `confirmation.html` | Bienvenue sur JOBLINK — confirmez votre adresse e-mail |
+  | Reset password | `recovery.html` | Réinitialisez votre mot de passe JOBLINK |
+  | Change email address | `email_change.html` | Confirmez votre nouvelle adresse e-mail JOBLINK |
+  | Magic link | `magic_link.html` | Votre lien de connexion JOBLINK |
 
-### E-mails transactionnels (recommandé)
-L'expéditeur par défaut de Supabase est limité à quelques e-mails par heure. Configurez **Resend** :
-1. Créez un compte Resend, vérifiez votre domaine (enregistrements DNS SPF/DKIM).
-2. Supabase → *Authentication → SMTP Settings* : hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe = clé API Resend, expéditeur `no-reply@votre-domaine.bj`.
-3. Renseignez aussi `RESEND_API_KEY`, `EMAIL_FROM` et `CONTACT_INBOX` dans Vercel (formulaire de contact).
+### E-mails (confirmation d'inscription, reçus de paiement)
+L'expéditeur intégré de Supabase n'écrit qu'aux membres de l'équipe du projet : un **SMTP personnalisé est obligatoire** pour que les inscrits reçoivent l'e-mail de confirmation.
+
+**Option sans nom de domaine — Gmail (recommandée pour démarrer, ~500 e-mails/jour)**
+1. Sur le compte Google qui enverra les e-mails : activez la *Validation en deux étapes*, puis créez un **mot de passe d'application** (https://myaccount.google.com/apppasswords, nom « JOBLINK »). Notez les 16 caractères.
+2. Supabase → *Authentication → Emails → SMTP Settings* → *Enable custom SMTP* :
+   hôte `smtp.gmail.com`, port `465`, utilisateur = adresse Gmail, mot de passe = mot de passe d'application,
+   expéditeur = la même adresse Gmail, nom de l'expéditeur `JOBLINK`.
+3. Supabase → *Authentication → Sign In / Providers → Email* : activez **Confirm email**.
+4. Vercel (Production) — reçus de paiement envoyés par l'application, mêmes identifiants :
+   `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=<adresse Gmail>`, `SMTP_PASS=<mot de passe d'application>` (type *Sensitive*),
+   `CONTACT_INBOX=<adresse qui reçoit le formulaire de contact>`. Redéployez.
+
+**Option avec nom de domaine — Resend** : vérifiez le domaine (SPF/DKIM), SMTP Supabase `smtp.resend.com` / `465` / utilisateur `resend` / clé API ; côté Vercel `RESEND_API_KEY` et `EMAIL_FROM="JOBLINK <no-reply@votre-domaine.bj>"`.
+
+### Connexion avec Google
+1. https://console.cloud.google.com → nouveau projet « JOBLINK » → *API et services → Écran de consentement OAuth* : type **Externe**, nom « JOBLINK », logo `public/logos/joblink-512.png`, e-mail d'assistance, domaine `joblink-benin.vercel.app` ; champs d'application `email`, `profile`, `openid` ; **publiez** l'application (statut « En production »).
+2. *Identifiants → Créer des identifiants → ID client OAuth* → *Application Web* :
+   - Origines JavaScript autorisées : `https://joblink-benin.vercel.app`
+   - URI de redirection autorisés : `https://<ref>.supabase.co/auth/v1/callback`
+3. Supabase → *Authentication → Sign In / Providers → Google* : activez, collez l'**ID client** et le **code secret client**, enregistrez.
+4. Supabase → *Authentication → URL Configuration* : *Site URL* `https://joblink-benin.vercel.app`, *Redirect URLs* `https://joblink-benin.vercel.app/auth/confirm**`.
+5. Le bouton « Continuer avec Google » s'active tout seul sur `/login` et `/register` (vérification toutes les 5 min). Un compte Google complète ensuite son profil (rôle, téléphone, ville, CGU) sur `/onboarding`. Google vérifiant déjà l'adresse, aucun e-mail de confirmation n'est envoyé dans ce cas.
 
 ### Premier administrateur
 Inscrivez-vous normalement sur le site, confirmez l'e-mail, puis dans le SQL Editor :
