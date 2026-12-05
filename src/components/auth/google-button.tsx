@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
 function GoogleG({ className }: { className?: string }) {
@@ -18,20 +19,147 @@ function GoogleG({ className }: { className?: string }) {
   );
 }
 
+type GsiCredential = { credential?: string };
+type Gsi = {
+  accounts: {
+    id: {
+      initialize(cfg: Record<string, unknown>): void;
+      renderButton(el: HTMLElement, opts: Record<string, unknown>): void;
+      cancel(): void;
+    };
+  };
+};
+declare global {
+  interface Window {
+    google?: Gsi;
+  }
+}
+
+const GSI_SRC = "https://accounts.google.com/gsi/client";
+let gsiPromise: Promise<Gsi> | null = null;
+function loadGsi(): Promise<Gsi> {
+  if (window.google?.accounts?.id) return Promise.resolve(window.google);
+  gsiPromise ??= new Promise<Gsi>((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = GSI_SRC;
+    s.async = true;
+    s.onload = () => (window.google?.accounts?.id ? resolve(window.google) : reject(new Error("gsi")));
+    s.onerror = () => {
+      gsiPromise = null;
+      reject(new Error("gsi"));
+    };
+    document.head.appendChild(s);
+  });
+  return gsiPromise;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function safeNextPath(next: string | null): string {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/account";
+}
+
 /**
- * Connexion / inscription avec Google (OAuth via Supabase, flux PKCE).
- * Le compte créé reste « incomplet » tant que l'utilisateur n'a pas choisi son rôle,
- * renseigné téléphone et ville et accepté les CGU (page /onboarding).
+ * Connexion / inscription avec Google.
+ * - Si l'ID client Google est configuré (NEXT_PUBLIC_GOOGLE_CLIENT_ID) : bouton officiel Google Identity Services,
+ *   le jeton d'identité Google est vérifié par Supabase (signInWithIdToken + nonce). Aucun code secret Google
+ *   n'intervient, ce qui évite toute panne liée au « Client Secret » côté Supabase.
+ * - Sinon : flux OAuth classique de Supabase (redirection).
+ * Le compte créé reste « incomplet » tant que l'utilisateur n'a pas choisi son rôle, renseigné téléphone et ville
+ * et accepté les CGU (page /onboarding).
  */
 export function GoogleButton({ enabled, label = "Continuer avec Google", className }: { enabled: boolean; label?: string; className?: string }) {
+  const clientId = publicEnv.googleClientId;
+  if (enabled && clientId) return <GoogleIdentityButton clientId={clientId} signup={/inscri/i.test(label)} className={className} />;
+  return <GoogleOAuthButton enabled={enabled} label={label} className={className} />;
+}
+
+function GoogleIdentityButton({ clientId, signup, className }: { clientId: string; signup: boolean; className?: string }) {
+  const sp = useSearchParams();
+  const box = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<"loading" | "ready" | "signing" | "error">("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    const next = safeNextPath(sp.get("next"));
+    (async () => {
+      try {
+        const gsi = await loadGsi();
+        const raw = crypto.getRandomValues(new Uint8Array(32)).reduce((s, b) => s + b.toString(16).padStart(2, "0"), "");
+        const hashed = await sha256Hex(raw);
+        if (cancelled || !box.current) return;
+        gsi.accounts.id.initialize({
+          client_id: clientId,
+          nonce: hashed,
+          ux_mode: "popup",
+          context: signup ? "signup" : "signin",
+          itp_support: true,
+          use_fedcm_for_button: true,
+          callback: async ({ credential }: GsiCredential) => {
+            if (!credential) return;
+            setState("signing");
+            const { error } = await getSupabaseBrowserClient().auth.signInWithIdToken({ provider: "google", token: credential, nonce: raw });
+            if (error) {
+              console.warn("[google] signInWithIdToken", error.message);
+              setState("ready");
+              toast.error("La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre e-mail.");
+              return;
+            }
+            // Navigation complète : le serveur lit la nouvelle session et oriente vers /onboarding si le profil est incomplet
+            window.location.assign(`${next}${next.includes("?") ? "&" : "?"}welcome=1`);
+          },
+        });
+        const width = Math.min(400, Math.max(200, Math.round(box.current.getBoundingClientRect().width)));
+        gsi.accounts.id.renderButton(box.current, {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          shape: "rectangular",
+          text: signup ? "signup_with" : "continue_with",
+          logo_alignment: "center",
+          locale: "fr",
+          width,
+        });
+        setState("ready");
+      } catch {
+        if (!cancelled) setState("error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      window.google?.accounts?.id?.cancel();
+    };
+  }, [clientId, signup, sp]);
+
+  return (
+    <div className={className}>
+      <div className="relative flex min-h-12 w-full items-center justify-center">
+        <div ref={box} className={cn("flex w-full justify-center", state === "signing" && "pointer-events-none opacity-40")} />
+        {(state === "loading" || state === "signing") && (
+          <span className="absolute inset-0 flex items-center justify-center gap-2 rounded-xl border bg-white text-sm font-semibold text-muted-foreground">
+            <Loader2 className="size-4 animate-spin text-primary" />
+            {state === "signing" ? "Connexion en cours…" : "Chargement de Google…"}
+          </span>
+        )}
+      </div>
+      {state === "error" && (
+        <p className="mt-1.5 text-center text-xs text-muted-foreground">Google est inaccessible pour le moment. Utilisez votre e-mail ci-dessous.</p>
+      )}
+    </div>
+  );
+}
+
+function GoogleOAuthButton({ enabled, label, className }: { enabled: boolean; label: string; className?: string }) {
   const sp = useSearchParams();
   const [loading, setLoading] = useState(false);
 
   async function go() {
     if (!enabled || loading) return;
     setLoading(true);
-    const next = sp.get("next");
-    const redirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(next && next.startsWith("/") && !next.startsWith("//") ? next : "/account")}`;
+    const redirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(safeNextPath(sp.get("next")))}`;
     const { error } = await getSupabaseBrowserClient().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo, queryParams: { prompt: "select_account" } },
