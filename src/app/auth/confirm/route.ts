@@ -16,8 +16,12 @@ export async function GET(request: NextRequest) {
   const supabase = await getSupabaseServerClient();
 
   // Erreur renvoyée par Supabase (lien expiré, refus de Google…)
-  if (searchParams.get("error") || searchParams.get("error_description")) {
-    return NextResponse.redirect(`${origin}/login?error=link`);
+  const err = `${searchParams.get("error") ?? ""} ${searchParams.get("error_description") ?? ""}`.trim();
+  if (err) {
+    // Échec de la connexion Google (refus, configuration) ≠ lien e-mail expiré : message adapté
+    const oauth = /external|oauth|provider|access_denied|server_error|exchange/i.test(err);
+    console.warn("[auth/confirm] erreur renvoyée par Supabase", err.slice(0, 200));
+    return NextResponse.redirect(`${origin}/login?error=${oauth ? "oauth" : "link"}`);
   }
 
   let ok = false;

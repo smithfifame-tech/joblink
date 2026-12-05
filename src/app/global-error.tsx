@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { recoverFromStaleDeployment, reportClientError } from "@/lib/monitoring/report-client";
+import { isNetworkError, recoverFromStaleDeployment, reportClientError } from "@/lib/monitoring/report-client";
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     if (recoverFromStaleDeployment(error)) return;
-    reportClientError("global", error);
+    if (!isNetworkError(error)) reportClientError("global", error);
   }, [error]);
   return (
     <html lang="fr">

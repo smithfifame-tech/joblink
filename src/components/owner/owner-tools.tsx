@@ -47,22 +47,27 @@ export function LivePanel({ variant }: { variant: "sidebar" | "bar" }) {
   useEffect(() => {
     if (!enabled) return;
     let stop = false;
-    const check = async () => {
-      if (document.visibilityState !== "visible") return;
+    const check = async (): Promise<boolean> => {
+      if (document.visibilityState !== "visible") return false;
       try {
         const r = await fetch("/api/health", { cache: "no-store" });
         const j = (await r.json()) as { status?: string; latency_ms?: number; checks?: { database?: string } };
-        if (stop) return;
-        if (r.ok && j.status === "ok") setHealth({ state: "ok", latency: j.latency_ms ?? 0, at: new Date() });
+        if (stop) return false;
+        const ok = r.ok && j.status === "ok";
+        if (ok) setHealth({ state: "ok", latency: j.latency_ms ?? 0, at: new Date() });
         else setHealth({ state: "down", reason: j.checks?.database === "erreur" ? "Base de données injoignable" : "Service dégradé", at: new Date() });
+        return ok;
       } catch {
         if (!stop) setHealth({ state: "down", reason: "Le site ne répond pas", at: new Date() });
+        return false;
       }
     };
-    check();
-    const id = window.setInterval(() => {
-      check();
-      if (auto && document.visibilityState === "visible") router.refresh();
+    void check();
+    const id = window.setInterval(async () => {
+      const ok = await check();
+      // Actualisation automatique seulement si le site vient de répondre : une coupure réseau pendant
+      // router.refresh() ferait basculer toute la page sur l'écran d'erreur (« network error »).
+      if (ok && !stop && auto && navigator.onLine && document.visibilityState === "visible") router.refresh();
     }, PERIOD_MS);
     return () => {
       stop = true;

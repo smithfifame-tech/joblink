@@ -41,6 +41,9 @@ export function LoginForm() {
       {sp.get("confirmed") && <Alert variant="success">Adresse e-mail confirmée ! Connectez-vous pour accéder à votre compte.</Alert>}
       {sp.get("reset") && <Alert variant="success">Mot de passe modifié. Connectez-vous avec le nouveau.</Alert>}
       {sp.get("error") === "link" && <Alert variant="error">Lien invalide ou expiré. Refaites la demande.</Alert>}
+      {sp.get("error") === "oauth" && (
+        <Alert variant="error">La connexion avec Google n&apos;a pas abouti. Réessayez, ou connectez-vous avec votre e-mail et votre mot de passe.</Alert>
+      )}
       {error && <Alert variant="error">{error}</Alert>}
       <FormField id="identifier" label="E-mail ou téléphone" required error={formState.errors.identifier?.message}>
         <Input autoComplete="username" inputMode="email" placeholder="vous@exemple.com ou 01 97 00 00 00" {...register("identifier")} />

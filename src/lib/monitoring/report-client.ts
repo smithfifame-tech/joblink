@@ -36,3 +36,9 @@ export function recoverFromStaleDeployment(error: Error | null | undefined): boo
   window.location.reload();
   return true;
 }
+
+/** Coupure ou instabilité du réseau côté visiteur (pas un bug du site). */
+export function isNetworkError(error: Error | null | undefined): boolean {
+  const msg = `${error?.name ?? ""} ${error?.message ?? ""}`;
+  return /network ?error|failed to fetch|load failed|networkerror|fetch failed|err_internet_disconnected|the internet connection appears to be offline/i.test(msg);
+}

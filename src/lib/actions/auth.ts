@@ -64,6 +64,10 @@ export async function registerAction(input: unknown): Promise<ActionResult<{ ema
     }
     if (/password/i.test(error.message)) return { ok: false, error: "Mot de passe refusé : choisissez-en un plus robuste." };
     if (/rate limit/i.test(error.message)) return { ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." };
+    console.error("[register] échec Supabase", { status: error.status, code: error.code, message: error.message.slice(0, 200) });
+    if (/sending|email|smtp/i.test(error.message)) {
+      return { ok: false, error: "L'e-mail de confirmation n'a pas pu être envoyé. Réessayez dans quelques minutes ou contactez le support JOBLINK." };
+    }
     return { ok: false, error: "Inscription impossible pour le moment. Réessayez." };
   }
   // Si la confirmation par e-mail est désactivée dans Supabase, la session est ouverte immédiatement :
